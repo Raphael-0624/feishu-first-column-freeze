@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>飞书表格首列冻结</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="header">
+        <div class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div>
+          <h1>表格冻结</h1>
+          <p>飞书 / Lark 文档表格</p>
+        </div>
+        <span class="status-dot" id="statusDot" title="检测中"></span>
+      </header>
+
+      <section class="content" id="content">
+        <div class="section-label">冻结列数</div>
+        <div class="stepper" role="group" aria-label="冻结列数">
+          <button type="button" id="minus" aria-label="减少一列">−</button>
+          <input id="columns" type="number" min="0" max="6" value="1" aria-label="冻结列数">
+          <button type="button" id="plus" aria-label="增加一列">+</button>
+        </div>
+        <p class="hint">0 表示取消冻结，最多可冻结 6 列。</p>
+
+        <label class="remember">
+          <input id="remember" type="checkbox">
+          <span>
+            <strong>记住这篇文档</strong>
+            <small>下次打开自动恢复</small>
+          </span>
+        </label>
+
+        <button class="apply" id="apply" type="button">应用到当前文档</button>
+        <p class="message" id="message" role="status"></p>
+      </section>
+
+      <section class="unsupported" id="unsupported" hidden>
+        <strong>当前页面不可用</strong>
+        <p>请先打开飞书或 Lark 文档页面，再点击扩展图标。</p>
+      </section>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
