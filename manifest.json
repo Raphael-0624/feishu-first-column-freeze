@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "飞书文档表格首列冻结",
   "description": "在飞书文档中冻结表格首列，并兼容飞书自带的表头冻结。",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "permissions": [
     "activeTab",
     "storage"
