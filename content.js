@@ -3,11 +3,11 @@
   const MAX_COLUMNS = 6;
   const DOC_KEY_PREFIX = 'fz:doc:';
   const GLOBAL_KEY = 'fz:defaultColumns';
+  const STYLE_ID = 'fz-style';
 
   const markedCells = new WeakMap();
   const scrollerCells = new Map();
   const boundScrollers = new WeakSet();
-  const markedTables = new Set();
 
   let columns = 0;
   let remembered = false;
@@ -42,6 +42,28 @@
     return null;
   };
 
+  const ensureStyle = () => {
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
+    style.textContent = `
+      [data-fz="1"] {
+        background-color: #fff !important;
+        background-image: none !important;
+        isolation: isolate;
+      }
+      [data-fz="1"]::before {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        background: #fff;
+        content: "";
+        pointer-events: none;
+      }
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  };
+
   const saveCellStyle = (cell) => {
     if (markedCells.has(cell)) return;
     markedCells.set(cell, {
@@ -49,8 +71,6 @@
       zIndex: cell.style.zIndex,
       background: cell.style.background,
       boxShadow: cell.style.boxShadow,
-      willChange: cell.style.willChange,
-      backfaceVisibility: cell.style.backfaceVisibility,
       transform: cell.style.transform
     });
   };
@@ -62,9 +82,7 @@
     cell.style.zIndex = '20';
     cell.style.background = '#fff';
     cell.style.boxShadow = 'inset -1px 0 0 #dee0e3';
-    cell.style.willChange = 'transform';
-    cell.style.backfaceVisibility = 'hidden';
-    cell.style.transform = 'translate3d(0,0,0)';
+    cell.style.transform = 'translateX(0px)';
   };
 
   const unmarkCell = (cell) => {
@@ -74,8 +92,6 @@
       cell.style.zIndex = previous.zIndex;
       cell.style.background = previous.background;
       cell.style.boxShadow = previous.boxShadow;
-      cell.style.willChange = previous.willChange;
-      cell.style.backfaceVisibility = previous.backfaceVisibility;
       cell.style.transform = previous.transform;
       markedCells.delete(cell);
     }
@@ -90,7 +106,7 @@
       if (!document.contains(scroller)) return;
       hasScroller = true;
       const offset = scroller.scrollLeft | 0;
-      const transform = `translate3d(${offset}px,0,0)`;
+      const transform = `translateX(${offset}px)`;
       for (const cell of cells) {
         if (cell.style.transform !== transform) cell.style.transform = transform;
       }
@@ -105,10 +121,6 @@
 
   const clearFreeze = () => {
     document.querySelectorAll('[data-fz]').forEach(unmarkCell);
-    markedTables.forEach((table) => {
-      table.style.contain = '';
-    });
-    markedTables.clear();
     scrollerCells.clear();
     if (frameId) cancelAnimationFrame(frameId);
     frameId = 0;
@@ -131,7 +143,6 @@
     const columnsToFreeze = Math.min(columns, maxCells);
     if (columnsToFreeze <= 0) return;
 
-    const firstRow = rows[0];
     const scrollerLists = rows.map((row) => {
       const lists = [];
       const cells = [...row.children];
@@ -141,13 +152,13 @@
       return lists;
     });
 
-    // The header row is sticky vertically, but its cells still scroll horizontally.
-    // Reuse the body rows' horizontal scroller so the first-row cells can be compensated too.
-    const headerCells = [...firstRow.children].slice(0, columnsToFreeze);
+    // Feishu already freezes the header row. Its first cells still need horizontal compensation.
+    const headerCells = [...rows[0].children].slice(0, columnsToFreeze);
     const headerScrollers = nearestCommonScroller(
       headerCells.map((cell) => findHorizontalScrollers(cell))
     );
     const commonScroller = nearestCommonScroller(scrollerLists.flat()) || headerScrollers;
+
     rows.forEach((row, rowIndex) => {
       const rowScroller = nearestCommonScroller(scrollerLists[rowIndex])
         || (rowIndex === 0 ? headerScrollers : null)
@@ -161,9 +172,6 @@
         if (scroller) bindScroller(scroller, cell);
       }
     });
-
-    table.style.contain = 'paint';
-    markedTables.add(table);
   };
 
   const getSignature = () => {
@@ -187,6 +195,7 @@
   };
 
   const applyFreeze = () => {
+    ensureStyle();
     clearFreeze();
     document.querySelectorAll('table').forEach(collectTable);
     syncPositions();
